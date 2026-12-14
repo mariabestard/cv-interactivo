@@ -470,9 +470,10 @@ function isTransientError(status, msg) {
 
 async function callGeminiWithModel(model, body) {
   if (PROXY_URL) return callProxy(model, body);
-  const res = await fetch(`${getGeminiEndpoint(model)}?key=${apiKey}`, {
+  // La clave va en la cabecera x-goog-api-key (necesario para las claves nuevas "AQ.")
+  const res = await fetch(getGeminiEndpoint(model), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify(body),
   });
 
@@ -525,7 +526,7 @@ async function callGemini(history) {
     } catch (err) {
       lastErr = err;
       const msg = err.message || '';
-      const isKeyErr = msg.includes('API_KEY_INVALID') || msg.includes('API key not valid');
+      const isKeyErr = msg.includes('API_KEY_INVALID') || msg.includes('API key not valid') || msg.includes('ACCESS_TOKEN_TYPE_UNSUPPORTED');
       if (isKeyErr) throw err;
 
       // Retry next model if transient high-demand or unavailable model
