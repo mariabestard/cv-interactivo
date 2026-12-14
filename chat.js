@@ -93,7 +93,7 @@ Adaptabilidad (ha vivido y estudiado en Baleares, Madrid y Buenos Aires), trabaj
 // ── CONSTANTS ──────────────────────────────────────────────────────────────
 // ══════════════════════════════════════════════════════════════════════════
 //  PEGA AQUÍ TU CLAVE DE GEMINI (Google AI Studio) ENTRE LAS COMILLAS:
-const GEMINI_API_KEY = '';
+const GEMINI_API_KEY = 'AQ.Ab8RN6K7yXXshG7mo2O52jKLq8YpWtP946DwhuiCi-QbF59vBQ';
 // ══════════════════════════════════════════════════════════════════════════
 // Los visitantes (tu profesor) NUNCA verán una pantalla pidiendo clave.
 // Opción más segura (opcional): en vez de la clave, pon la URL /exec de tu
