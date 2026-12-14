@@ -91,6 +91,15 @@ Adaptabilidad (ha vivido y estudiado en Baleares, Madrid y Buenos Aires), trabaj
 - Modalidad: presencial o híbrida en Madrid; abierta a movilidad internacional.`;
 
 // ── CONSTANTS ──────────────────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════════
+//  PEGA AQUÍ TU CLAVE DE GEMINI (Google AI Studio) ENTRE LAS COMILLAS:
+const GEMINI_API_KEY = '';
+// ══════════════════════════════════════════════════════════════════════════
+// Los visitantes (tu profesor) NUNCA verán una pantalla pidiendo clave.
+// Opción más segura (opcional): en vez de la clave, pon la URL /exec de tu
+// script de Google en PROXY_URL y deja GEMINI_API_KEY vacía.
+const PROXY_URL = '';
+
 const API_KEY_STORAGE = 'maria_gemini_api_key';
 const GEMINI_MODEL    = 'gemini-3.8-flash';
 const GEMINI_FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.6-flash', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
@@ -128,9 +137,38 @@ const messagesArea   = document.getElementById('chatMessages');
 const chatInput      = document.getElementById('chatInput');
 const chatSend       = document.getElementById('chatSend');
 
+// ¿Puede el chat responder? (con proxy siempre; si no, hace falta clave)
+function hasAccess() { return Boolean(PROXY_URL) || Boolean(apiKey); }
+function isConfigured() { return Boolean(PROXY_URL) || Boolean(GEMINI_API_KEY); }
+
 // ── INIT ───────────────────────────────────────────────────────────────────
 function initChat() {
   if (!fab || !panel) return;
+
+  // El visitante nunca configura nada: se usa tu clave o tu script
+  if (GEMINI_API_KEY && !PROXY_URL) apiKey = GEMINI_API_KEY.trim();
+  {
+    if (settingsBtn) settingsBtn.style.display = 'none';
+    if (apiKeyPanel) apiKeyPanel.remove();
+    if (isConfigured()) {
+      onKeyReady();
+    } else {
+      updateStatus('Asistente en mantenimiento');
+      disableInput();
+      chatInput.placeholder = 'El asistente no está disponible ahora mismo';
+    }
+    fab.addEventListener('click', togglePanel);
+    chatSend.addEventListener('click', handleSend);
+    chatInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+    });
+    chatInput.addEventListener('input', () => {
+      chatInput.style.height = 'auto';
+      chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + 'px';
+    });
+    renderWelcome();
+    return;
+  }
 
   // Load saved key
   let saved = '';
@@ -188,7 +226,7 @@ function togglePanel() {
   fabCloseIcon?.toggleAttribute('hidden', !isOpen);
 
   // If no key, auto-open settings on first open
-  if (isOpen && !apiKey && !settingsOpen) {
+  if (isOpen && !hasAccess() && !settingsOpen) {
     openSettings();
   }
 
@@ -201,6 +239,7 @@ function toggleSettings() {
   settingsOpen ? closeSettings() : openSettings();
 }
 function openSettings() {
+  if (!apiKeyPanel || !apiKeyPanel.isConnected) return; // los visitantes nunca ven la clave
   settingsOpen = true;
   apiKeyPanel.classList.add('visible');
   settingsBtn.classList.add('active');
@@ -306,7 +345,7 @@ function renderWelcome() {
     btn.className = 'chat-suggestion';
     btn.textContent = text;
     btn.addEventListener('click', () => {
-      if (!apiKey) { openSettings(); return; }
+      if (!hasAccess()) { openSettings(); return; }
       chatInput.value = text;
       handleSend();
     });
@@ -357,7 +396,7 @@ function addLoadingBubble() {
 
 // ── SEND MESSAGE ───────────────────────────────────────────────────────────
 async function handleSend() {
-  if (isLoading || !apiKey) return;
+  if (isLoading || !hasAccess()) return;
 
   const text = chatInput.value.trim();
   if (!text) return;
@@ -410,7 +449,7 @@ async function handleSend() {
     conversationHistory.pop();
   } finally {
     isLoading = false;
-    if (apiKey) enableInput();
+    if (hasAccess()) enableInput();
     chatInput.focus();
   }
 }
@@ -430,6 +469,7 @@ function isTransientError(status, msg) {
 }
 
 async function callGeminiWithModel(model, body) {
+  if (PROXY_URL) return callProxy(model, body);
   const res = await fetch(`${getGeminiEndpoint(model)}?key=${apiKey}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -500,19 +540,45 @@ async function callGemini(history) {
   throw lastErr || new Error('No se pudo conectar con Gemini.');
 }
 
+// Llamada a través del script de Google (la clave está guardada allí).
+// Se envía como text/plain para que el navegador no bloquee la petición (CORS).
+async function callProxy(model, body) {
+  const res = await fetch(PROXY_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ model, ...body }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) {
+    const err = new Error(data?.error?.message || `HTTP ${res.status}`);
+    err.status = data?.error?.code || res.status;
+    throw err;
+  }
+  const candidate = data?.candidates?.[0];
+  if (!candidate) throw new Error('No se recibió respuesta del modelo.');
+  if (candidate.finishReason === 'SAFETY') {
+    throw new Error('La respuesta fue bloqueada por filtros de seguridad.');
+  }
+  const text = candidate?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('Respuesta vacía del modelo.');
+  return text.trim();
+}
+
 // ── ERROR FORMATTER ────────────────────────────────────────────────────────
 function formatError(err) {
   const msg = err.message || 'Error desconocido';
   const lower = msg.toLowerCase();
 
   if (msg.includes('API_KEY_INVALID') || msg.includes('API key not valid')) {
-    return '❌ La API Key no es válida. Ve a ⚙️ ajustes, elimínala e introduce una correcta desde Google AI Studio.';
+    return isConfigured()
+      ? '❌ El asistente no está disponible ahora mismo. Puedes escribir a María en bestardfernandez@hotmail.com.'
+      : '❌ La API Key no es válida. Ve a ⚙️ ajustes, elimínala e introduce una correcta desde Google AI Studio.';
   }
   if (lower.includes('high demand') || lower.includes('overloaded') || lower.includes('unavailable') || err.status === 503) {
     return '⏳ Gemini tiene mucha demanda ahora mismo (error temporal de Google). Por favor, vuelve a enviar tu pregunta en unos segundos.';
   }
   if (msg.includes('QUOTA') || msg.includes('quota')) {
-    return '⚠️ Has alcanzado el límite de tu cuota de Gemini. Espera unos minutos o comprueba tu plan en Google AI Studio.';
+    return '⚠️ El asistente ha recibido muchas preguntas seguidas. Espera un minuto y vuelve a intentarlo.';
   }
   if (msg.includes('PERMISSION_DENIED')) {
     return '🔒 Permiso denegado. Asegúrate de que tu API Key tiene acceso a Gemini.';
