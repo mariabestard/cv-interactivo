@@ -90,10 +90,137 @@ Adaptabilidad (ha vivido y estudiado en Baleares, Madrid y Buenos Aires), trabaj
 - Busca: incorporación a jornada completa al terminar el grado (verano de 2027), en marketing, análisis de negocio o roles que combinen datos y negocio.
 - Modalidad: presencial o híbrida en Madrid; abierta a movilidad internacional.`;
 
+/* ============================================================
+   ASISTENTE DE MARÍA — MODO SIN CLAVE (sin Gemini, sin API)
+   Responde directamente con los datos de perfil_cv.txt.
+   Funciona para cualquier visitante, sin configurar nada.
+   ============================================================ */
+
+const LOCAL_CONTACT = 'Si quieres más detalle, puedes escribir a María en bestardfernandez@hotmail.com o verla en LinkedIn (linkedin.com/in/mariabestardfernandez).';
+
+// Cada tema: palabras clave (sin tildes, en minúsculas; vale el comienzo de la palabra) y respuesta
+const LOCAL_TOPICS = [
+  {
+    keys: ['hola', 'buenas', 'buenos dias', 'buenas tardes', 'hey', 'hello', 'hi'],
+    weight: 0.5,
+    answer: '¡Hola! Soy el asistente de María Bestard. Pregúntame por su experiencia, formación, proyectos, idiomas, habilidades o disponibilidad.',
+  },
+  {
+    keys: ['gracias', 'thank', 'genial', 'perfecto'],
+    weight: 0.5,
+    answer: '¡De nada! Si quieres saber algo más sobre María, aquí estoy.',
+  },
+  {
+    keys: ['quien es', 'quien eres', 'presenta', 'resumen', 'perfil', 'cuentame', 'hablame', 'sobre maria', 'describe', 'who is', 'about'],
+    answer: 'María Bestard Fernández es estudiante de último curso de Administración y Dirección de Empresas en ESIC University, con Título Oficial en Data Science. Combina visión de negocio con análisis de datos: ha trabajado en tesorería en Bankinter y ahora hace prácticas en marketing de producto de maquillaje para Lancôme (L’Oréal) en Madrid. Le apasiona usar los datos y la IA para entender al consumidor y tomar mejores decisiones comerciales.',
+  },
+  {
+    keys: ['experiencia', 'trabaj', 'empresa', 'practicas', 'empleo', 'puesto', 'laboral', 'experience', 'work', 'job'],
+    weight: 0.6,
+    answer: 'María tiene tres experiencias:\n\n• L’Oréal – Lancôme (09/2026 – actualidad): becaria de Marketing de Producto (Maquillaje) en la División de Lujo, Madrid.\n• Bankinter (03/2026 – 07/2026): prácticas en Finanzas, en el área de Tesorería.\n• Son Bernadinet, agroturismo en Baleares (05/2025 – 07/2025): Operations Assistant.\n\nPregúntame por cualquiera de ellas si quieres el detalle.',
+  },
+  {
+    keys: ['loreal', 'oreal', 'lancome', 'maquillaje', 'marketing', 'lujo', 'sell out', 'sellout', 'lanzamiento', 'actual', 'ahora', 'beauty', 'belleza'],
+    answer: 'En L’Oréal (desde 09/2026) María es becaria de Marketing de Producto de maquillaje para Lancôme, en la División de Lujo. Sus funciones:\n\n• Apoyo en el lanzamiento de novedades de maquillaje en España: calendario, fichas de producto y argumentarios para las asesoras de belleza.\n• Materiales para el punto de venta (perfumerías y grandes almacenes) con trade marketing.\n• Seguimiento semanal del sell-out por referencia y cliente con Excel y Power BI, e informes para el equipo.\n• Benchmark de marcas de lujo competidoras: precios, lanzamientos, campañas y activaciones.\n• Apoyo al equipo digital y de comunicación: redes sociales, influencers y eventos de prensa.',
+  },
+  {
+    keys: ['bankinter', 'banco', 'banca', 'finanz', 'tesoreria', 'liquidez', 'pagos', 'tipo de cambio', 'finance'],
+    answer: 'En Bankinter (03/2026 – 07/2026) María hizo prácticas en Finanzas, en Tesorería: gestión diaria de tesorería, revalorización por tipo de cambio, seguimiento de liquidez y procesamiento de pagos.',
+  },
+  {
+    keys: ['bernadinet', 'agroturismo', 'hotel', 'turismo', 'operaciones', 'operations', 'huesped', 'reservas', 'verano'],
+    answer: 'En Son Bernadinet, un agroturismo en las Islas Baleares (05/2025 – 07/2025), María fue Operations Assistant: apoyo a las operaciones diarias, atención a huéspedes, coordinación de reservas, control básico de inventario y colaboración con equipos de distintas áreas.',
+  },
+  {
+    keys: ['estudi', 'formacion', 'universidad', 'carrera', 'grado', 'esic', 'ade', 'titulo', 'academic', 'asignatura', 'education', 'degree'],
+    answer: 'María estudia el Grado en Administración y Dirección de Empresas + Título Oficial en Data Science en ESIC University, Madrid (09/2022 – actualidad). Asignaturas relevantes: Marketing, Finanzas, Estadística, Análisis de Datos con Python, Visualización de Datos, Machine Learning aplicado a negocio e Investigación de Mercados.\n\nAdemás hizo un intercambio en la Universidad de Belgrano (Buenos Aires, 07/2025 – 12/2025) y cursó Secundaria y Bachillerato en el Colegio Nuestra Señora de Montesión (Baleares).',
+  },
+  {
+    keys: ['intercambio', 'erasmus', 'buenos aires', 'argentina', 'belgrano', 'extranjero', 'internacional', 'abroad'],
+    answer: 'María hizo un programa de intercambio en Administración de Empresas en la Universidad de Belgrano, en Buenos Aires (Argentina), de 07/2025 a 12/2025. Ha vivido y estudiado en Baleares, Madrid y Buenos Aires, y está abierta a movilidad internacional.',
+  },
+  {
+    keys: ['idioma', 'ingles', 'english', 'catalan', 'aleman', 'german', 'espanol', 'lengua', 'habla', 'toefl', 'language'],
+    answer: 'María habla cuatro idiomas:\n\n• Español: nativo\n• Inglés: C1 (TOEFL iBT)\n• Catalán: C1\n• Alemán: A2+ (EOI)',
+  },
+  {
+    keys: ['habilidad', 'tecnic', 'herramienta', 'programa', 'python', 'excel', 'power bi', 'powerbi', 'tableau', 'sql', 'java', 'rstudio', 'software', 'codigo', 'datos', 'data', 'skill', 'tool'],
+    answer: 'Habilidades técnicas de María:\n\n• Software: Excel avanzado (tablas dinámicas, BUSCARX), PowerPoint, Power BI y Tableau.\n• Programación y datos: Python (pandas, matplotlib, scikit-learn), Java, R / RStudio y SQL básico.\n• IA: Google Gemini (API y AI Studio), Google Antigravity, Google Vids y ChatGPT para productividad.\n\nLas ha aplicado en proyectos de Data Science y en su día a día en L’Oréal, donde sigue el sell-out con Excel y Power BI.',
+  },
+  {
+    keys: ['ia', 'inteligencia artificial', 'gemini', 'chatgpt', 'antigravity', 'vids', 'machine learning', 'ai'],
+    answer: 'María usa la IA de forma práctica: trabaja con Google Gemini (API y AI Studio), Google Antigravity, Google Vids y ChatGPT. Esta misma web la hizo con ellas: los vídeos con Google Vids y la página con ayuda de Antigravity. En la carrera ha hecho Machine Learning aplicado a negocio, como un modelo de segmentación de clientes con K-Means. Le motiva usar los datos y la IA para entender al consumidor.',
+  },
+  {
+    keys: ['proyecto', 'dificil', 'destacado', 'reto', 'project', 'dashboard', 'segmentacion', 'cluster', 'k-means', 'kmeans', 'retail', 'ventas'],
+    answer: 'Proyectos destacados de María:\n\n• Dashboard de ventas en retail (Data Science, ESIC): limpió con Python (pandas) un dataset de ventas de una cadena de retail y creó un dashboard en Power BI con KPIs por tienda, categoría y mes. Identificó las categorías con más margen y los meses con caída de ventas, y lo presentó como propuesta de acciones comerciales.\n• Segmentación de clientes con Machine Learning (Data Science, ESIC): modelo K-Means con scikit-learn sobre recencia, frecuencia y valor de compra. Obtuvo 4 segmentos con recomendaciones de marketing para cada uno. Trabajo en equipo de 4 personas.\n• Este CV web interactivo, publicado en GitHub Pages con vídeos hechos en Google Vids y un asistente.',
+  },
+  {
+    keys: ['disponib', 'incorpor', 'cuando', 'empezar', 'jornada', 'contrat', 'busca', 'available', 'start'],
+    answer: 'María está ahora de prácticas en L’Oréal (Lancôme) hasta finales del curso académico. Busca incorporarse a jornada completa al terminar el grado, en verano de 2027, en marketing, análisis de negocio o puestos que combinen datos y negocio. Prefiere modalidad presencial o híbrida en Madrid y está abierta a movilidad internacional.',
+  },
+  {
+    keys: ['donde vive', 'ciudad', 'madrid', 'baleares', 'mallorca', 'ubicacion', 'movilidad', 'remoto', 'hibrid', 'presencial', 'from'],
+    answer: 'María vive en Madrid y es de las Islas Baleares. Busca trabajo presencial o híbrido en Madrid y está abierta a movilidad internacional.',
+  },
+  {
+    keys: ['contacto', 'email', 'correo', 'mail', 'linkedin', 'github', 'telefono', 'contact'],
+    answer: 'Puedes contactar con María en:\n\n• Email: bestardfernandez@hotmail.com\n• LinkedIn: linkedin.com/in/mariabestardfernandez\n• GitHub: github.com/mariabestard',
+  },
+  {
+    keys: ['fuerte', 'cualidad', 'competencia', 'blanda', 'soft', 'personalidad', 'por que', 'elegir', 'aport', 'valor', 'equipo', 'teamwork', 'why'],
+    answer: 'Lo que María aporta:\n\n• Perfil híbrido: negocio + Data Science, para convertir datos de ventas y del consumidor en decisiones comerciales.\n• Experiencia real en marketing de lujo (L’Oréal) y en finanzas (Bankinter).\n• Adaptabilidad: ha vivido y estudiado en Baleares, Madrid y Buenos Aires, y habla cuatro idiomas.\n• Trabajo en equipo, comunicación, gestión del tiempo, pensamiento crítico, creatividad y mucha proactividad.',
+  },
+  {
+    keys: ['actividad', 'extracurricular', 'voluntari', 'delegada', 'colegio mayor', 'vedruna', 'residencia', 'hobby', 'aficion', 'tiempo libre'],
+    answer: 'Fuera del aula, María:\n\n• Fue delegada de la promoción 2024/2025 del grado de ADE en ESIC (09/2024 – 05/2025).\n• Hizo voluntariado en la Residencia Justo Dorado (Madrid), acompañando a personas mayores (09/2023 – 12/2023).\n• Participó activamente en eventos, actividades culturales e iniciativas de estudiantes en el Colegio Mayor Vedruna (09/2022 – 06/2024).',
+  },
+  {
+    keys: ['certifica', 'diploma', 'acredit'],
+    answer: 'María tiene el Título Oficial en Data Science (ESIC University) y el inglés acreditado con TOEFL iBT (C1). También tiene alemán A2+ por la EOI.',
+  },
+];
+
+function localNormalize(text) {
+  return ' ' + String(text || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9ñ\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() + ' ';
+}
+
+function localAnswer(question) {
+  const q = localNormalize(question);
+  let best = null, bestScore = 0, second = null, secondScore = 0;
+
+  LOCAL_TOPICS.forEach(topic => {
+    let score = 0;
+    topic.keys.forEach(k => {
+      const key = localNormalize(k).trim();
+      // coincide al inicio de palabra (p. ej. "trabaj" encuentra "trabajado")
+      if (q.includes(' ' + key)) score += key.includes(' ') ? 2 : 1;
+    });
+    score *= (topic.weight || 1);
+    if (score > bestScore) { second = best; secondScore = bestScore; best = topic; bestScore = score; }
+    else if (score > secondScore) { second = topic; secondScore = score; }
+  });
+
+  if (!best) {
+    return 'No tengo ese dato en el perfil de María. Puedo contarte sobre su experiencia (L’Oréal, Bankinter), su formación en ESIC, sus proyectos de Data Science, sus idiomas, sus habilidades o su disponibilidad.\n\n' + LOCAL_CONTACT;
+  }
+  // Si la pregunta toca dos temas con fuerza, se responden ambos
+  if (second && secondScore >= 1 && secondScore >= bestScore * 0.75 && (best.weight || 1) >= 0.6 && (second.weight || 1) >= 0.6) {
+    return best.answer + '\n\n' + second.answer;
+  }
+  return best.answer;
+}
+
 // ── CONSTANTS ──────────────────────────────────────────────────────────────
 // ══════════════════════════════════════════════════════════════════════════
 //  PEGA AQUÍ TU CLAVE DE GEMINI (Google AI Studio) ENTRE LAS COMILLAS:
-const GEMINI_API_KEY = 'AQ.Ab8RN6K7yXXshG7mo2O52jKLq8YpWtP946DwhuiCi-QbF59vBQ';
+const GEMINI_API_KEY = ''; // Déjalo vacío: el asistente ya funciona sin clave (modo sin Gemini)
 // ══════════════════════════════════════════════════════════════════════════
 // Los visitantes (tu profesor) NUNCA verán una pantalla pidiendo clave.
 // Opción más segura (opcional): en vez de la clave, pon la URL /exec de tu
@@ -138,7 +265,7 @@ const chatInput      = document.getElementById('chatInput');
 const chatSend       = document.getElementById('chatSend');
 
 // ¿Puede el chat responder? (con proxy siempre; si no, hace falta clave)
-function hasAccess() { return Boolean(PROXY_URL) || Boolean(apiKey); }
+function hasAccess() { return true; } // siempre responde: con Gemini si está configurado, si no con el modo sin clave
 function isConfigured() { return Boolean(PROXY_URL) || Boolean(GEMINI_API_KEY); }
 
 // ── INIT ───────────────────────────────────────────────────────────────────
@@ -153,9 +280,10 @@ function initChat() {
     if (isConfigured()) {
       onKeyReady();
     } else {
-      updateStatus('Asistente en mantenimiento');
-      disableInput();
-      chatInput.placeholder = 'El asistente no está disponible ahora mismo';
+      // Modo sin clave: responde con los datos del perfil, sin Gemini
+      fab.classList.remove('needs-key');
+      updateStatus('Asistente de María · Online');
+      enableInput();
     }
     fab.addEventListener('click', togglePanel);
     chatSend.addEventListener('click', handleSend);
@@ -420,7 +548,9 @@ async function handleSend() {
   const loadingBubble = addLoadingBubble();
 
   try {
-    const reply = await callGemini(conversationHistory);
+    const reply = isConfigured()
+      ? await callGemini(conversationHistory)
+      : await new Promise(r => setTimeout(() => r(localAnswer(text)), 500));
 
     // Remove loading bubble
     loadingBubble.remove();
@@ -431,7 +561,7 @@ async function handleSend() {
     // Add to history
     conversationHistory.push({ role: 'model', parts: [{ text: reply }] });
 
-    updateStatus('Gemini 3.8 Flash · Online');
+    updateStatus(isConfigured() ? 'Gemini 3.8 Flash · Online' : 'Asistente de María · Online');
 
   } catch (err) {
     loadingBubble.remove();
@@ -572,7 +702,7 @@ function formatError(err) {
 
   if (msg.includes('API_KEY_INVALID') || msg.includes('API key not valid')) {
     return isConfigured()
-      ? '❌ El asistente no está disponible ahora mismo. Puedes escribir a María en bestardfernandez@hotmail.com.'
+      ? `❌ El asistente no está disponible ahora mismo. Puedes escribir a María en bestardfernandez@hotmail.com. (Detalle: ${msg})`
       : '❌ La API Key no es válida. Ve a ⚙️ ajustes, elimínala e introduce una correcta desde Google AI Studio.';
   }
   if (lower.includes('high demand') || lower.includes('overloaded') || lower.includes('unavailable') || err.status === 503) {
